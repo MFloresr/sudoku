@@ -1,11 +1,11 @@
-from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import get_user_model, login
+from django.contrib.auth import login, logout
 from django.contrib.auth import views as auth_views
 from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
+from django.views.decorators.http import require_POST
 
-from sudoku.demo import debe_reiniciarse, es_demo, preparar_demo
+from sudoku.demo import CLAVE_SESION, DURACION, borrar_demo, crear_demo, crear_partidas
 
 from .forms import EntrarForm, RecuperarForm, RegistroForm
 
@@ -14,16 +14,6 @@ class EntrarView(auth_views.LoginView):
     template_name = "cuentas/entrar.html"
     authentication_form = EntrarForm
     redirect_authenticated_user = True
-
-    def form_valid(self, form):
-        # Quien entra a mano con la cuenta demo también la encuentra con partidas limpias
-        usuario = form.get_user()
-        if es_demo(usuario) and debe_reiniciarse(usuario):
-            # preparar_demo cambia el hash de la contraseña: hay que entrar con el usuario que
-            # devuelve, si no la sesión queda invalidada y se vuelve a pedir el login
-            login(self.request, preparar_demo(), backend="cuentas.backends.EmailBackend")
-            return redirect(self.get_success_url())
-        return super().form_valid(form)
 
 
 def registro(request):
@@ -39,12 +29,36 @@ def registro(request):
 
 
 def demo(request):
-    """Entra con la cuenta de demostración (se crea la primera vez que alguien la usa)."""
-    usuario = get_user_model().objects.filter(email__iexact=settings.DEMO_EMAIL).first()
-    if usuario is None or debe_reiniciarse(usuario):
-        usuario = preparar_demo()
+    """GET muestra la entrada a la demo (no escribe nada); POST la empieza."""
+    if request.demo_restante:
+        return redirect("inicio")
+    if request.method != "POST":
+        return render(request, "cuentas/demo.html", {"auto": not request.user.is_authenticated})
+    usuario = crear_demo()
     login(request, usuario, backend="cuentas.backends.EmailBackend")
+    request.session[CLAVE_SESION] = (usuario.date_joined + DURACION).timestamp()
     return redirect("inicio")
+
+
+@require_POST
+def demo_reiniciar(request):
+    """Vuelve a las partidas de ejemplo; el reloj sigue corriendo."""
+    if request.demo_restante:
+        crear_partidas(request.user)
+    return redirect("inicio")
+
+
+@require_POST
+def demo_salir(request):
+    borrar_demo(request.user)
+    logout(request)
+    return redirect("entrar")
+
+
+def demo_terminada(request):
+    if request.demo_restante:  # aún queda tiempo
+        return redirect("inicio")
+    return render(request, "cuentas/demo_terminada.html")
 
 
 class RecuperarView(auth_views.PasswordResetView):

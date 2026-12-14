@@ -3,7 +3,7 @@
 Juego de sudoku web con cuentas de usuario, partidas guardadas y estadísticas.
 Hecho con Django, plantillas con Tailwind CSS + daisyUI y Alpine.js.
 
-**Demo en línea:** https://sudoku-flores9.vercel.app (crea una cuenta con tu email para jugar).
+**Demo en línea:** https://sudoku-mflores.vercel.app/?demo=1 (15 minutos sin crear cuenta, con partidas de ejemplo).
 
 ## Capturas
 
@@ -85,7 +85,7 @@ npm run build      # o "npm run dev" para recompilar al guardar
 python manage.py test
 ```
 
-Incluye 27 pruebas automáticas: el motor del sudoku (resolver, calificar y generar), las
+Incluye 37 pruebas automáticas: el motor del sudoku (resolver, calificar y generar), las
 partidas y la API, las estadísticas, el formulario de administración y las cuentas (registro y
 entrada con email).
 
