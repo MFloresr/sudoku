@@ -1,0 +1,13 @@
+{% extends "cuentas/_marco.html" %}
+{% block title %}Demo terminada · Sudoku{% endblock %}
+{% block titulo %}Se acabaron los 15 minutos{% endblock %}
+{% block subtitulo %}Las partidas de ejemplo se han borrado. Puedes empezar otra demo o jugar con tu propia cuenta.{% endblock %}
+{% block cuerpo %}
+<div class="flex flex-col gap-3">
+  <form method="post" action="{% url 'demo' %}" class="flex flex-col">
+    {% csrf_token %}
+    <button type="submit" class="btn h-13.5 rounded-2xl border-0 bg-tinta text-base font-extrabold text-white">Volver a probar (15 min)</button>
+  </form>
+  <a href="{% url 'registro' %}" class="btn h-12.5 rounded-2xl border-linea bg-white text-[15px] font-extrabold">Crear cuenta</a>
+</div>
+{% endblock %}

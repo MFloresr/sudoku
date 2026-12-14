@@ -1,0 +1,11 @@
+{% load static %}
+<section aria-label="Modo demo" class="sticky top-0 z-40 bg-[#f5b700] text-[#1b2040]">
+  <div class="mx-auto flex h-12 max-w-6xl items-center gap-2 px-3 md:gap-4 md:px-8">
+    <p class="text-sm font-extrabold"><span class="sm:hidden">Demo</span><span class="hidden sm:inline">Modo demo <span class="font-medium">· partidas de ejemplo, se borran al terminar</span></span></p>
+    <span id="demo-reloj" role="timer" aria-label="Tiempo restante de la demo" class="cifra ml-auto text-lg font-extrabold" data-segundos="{{ request.demo_restante }}" data-fin="{% url 'demo_terminada' %}"></span>
+    <form method="post" action="{% url 'demo_reiniciar' %}">{% csrf_token %}<button type="submit" class="btn btn-sm border-[#1b2040] bg-transparent text-[#1b2040] shadow-none"><span aria-hidden="true" class="sm:hidden">↻</span><span class="sr-only sm:not-sr-only">Reiniciar datos</span></button></form>
+    <form method="post" action="{% url 'demo_salir' %}">{% csrf_token %}<button type="submit" class="btn btn-sm border-[#1b2040] bg-[#1b2040] text-white shadow-none"><span>Salir<span class="sr-only sm:not-sr-only"> de la demo</span></span></button></form>
+  </div>
+  <p id="demo-aviso" class="sr-only" role="status"></p>
+</section>
+<script src="{% static 'js/demo.js' %}"></script>

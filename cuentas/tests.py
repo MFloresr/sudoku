@@ -54,72 +54,90 @@ class DemoTests(TestCase):
                     puzzle=self.PUZZLE, solucion=self.SOLUCION, huecos=self.PUZZLE.count("0"), dificultad=nivel
                 )
 
-    def test_boton_crea_la_cuenta_y_entra(self):
-        r = self.client.post(reverse("demo"))
+    def empezar(self, cliente=None):
+        r = (cliente or self.client).post(reverse("demo"))
         self.assertRedirects(r, reverse("inicio"))
-        u = User.objects.get(email="demo@example.com")
-        self.assertFalse(u.is_staff or u.is_superuser)
-        self.assertEqual(self.client.get(reverse("inicio")).status_code, 200)
+        return User.objects.order_by("-pk").first()
 
-    def test_tiene_partidas_y_estadisticas(self):
+    def caducar(self):
+        sesion = self.client.session
+        sesion["demo_hasta"] -= 16 * 60
+        sesion.save()
+
+    def test_el_get_no_crea_nada(self):
+        r = self.client.get("/?demo=1", follow=True)
+        self.assertContains(r, "Empezar la demo")
+        self.assertEqual(User.objects.count(), 0)
+
+    def test_empieza_con_partidas_y_reloj(self):
         from sudoku import estadisticas
         from sudoku.models import Partida
 
-        self.client.get(reverse("demo"))
-        u = User.objects.get(email="demo@example.com")
+        u = self.empezar()
+        self.assertFalse(u.is_staff or u.is_superuser or u.has_usable_password())
         self.assertEqual(u.partidas.filter(estado=Partida.GANADA).count(), 10)
-        self.assertEqual(u.partidas.filter(estado=Partida.PERDIDA).count(), 1)
         self.assertEqual(u.partidas.filter(estado=Partida.EN_CURSO).count(), 1)
         self.assertGreaterEqual(estadisticas.resumen(u)["racha"], 10)
+        r = self.client.get(reverse("inicio"))
+        self.assertContains(r, "Modo demo")
+        self.assertContains(r, 'data-segundos="900"')
 
-    def test_se_reinicia_si_lleva_mas_de_una_hora_sin_uso(self):
+    def test_cada_visitante_tiene_la_suya(self):
+        from django.test import Client
+
+        uno, dos = self.empezar(), self.empezar(Client())
+        self.assertNotEqual(uno.pk, dos.pk)
+        r = self.client.post(reverse("api_pista", args=[dos.partidas.first().pk]), "{}", content_type="application/json")
+        self.assertEqual(r.status_code, 404)
+
+    def test_recargar_no_reinicia_el_reloj(self):
+        self.empezar()
+        hasta = self.client.session["demo_hasta"]
+        self.assertRedirects(self.client.get("/?demo=1"), "/")
+        self.assertEqual(self.client.session["demo_hasta"], hasta)
+        self.assertEqual(User.objects.count(), 1)
+
+    def test_al_acabarse_el_tiempo_se_borra_y_avisa(self):
+        self.empezar()
+        self.caducar()
+        r = self.client.get(reverse("inicio"))
+        self.assertRedirects(r, reverse("demo_terminada"))
+        self.assertEqual(User.objects.count(), 0)
+        self.assertContains(self.client.get(reverse("demo_terminada")), "Volver a probar")
+
+    def test_si_otra_visita_la_borro_tambien_avisa(self):
+        self.empezar().delete()
+        self.assertRedirects(self.client.get(reverse("inicio")), reverse("demo_terminada"))
+
+    def test_empezar_otra_limpia_las_caducadas_y_la_compartida(self):
         from datetime import timedelta
 
+        from django.test import Client
         from django.utils import timezone
 
-        self.client.get(reverse("demo"))
-        u = User.objects.get(email="demo@example.com")
-        u.partidas.first().delete()
-        User.objects.filter(pk=u.pk).update(last_login=timezone.now() - timedelta(hours=2))
-        self.client.logout()
-        self.client.get(reverse("demo"))
-        self.assertEqual(u.partidas.count(), 12)
+        vieja = self.empezar()
+        User.objects.filter(pk=vieja.pk).update(date_joined=timezone.now() - timedelta(minutes=20))
+        User.objects.create_user("demo", "demo@example.com", "demo-sudoku")
+        real = User.objects.create_user("demo-ana@example.com", "demo-ana@example.com", "clave-segura-123")
+        nueva = self.empezar(Client())
+        self.assertEqual(set(User.objects.values_list("pk", flat=True)), {real.pk, nueva.pk})
 
-    def test_no_se_reinicia_si_se_esta_usando(self):
-        self.client.get(reverse("demo"))
-        u = User.objects.get(email="demo@example.com")
-        u.partidas.first().delete()
-        self.client.logout()
-        self.client.get(reverse("demo"))
-        self.assertEqual(u.partidas.count(), 11)
-
-    def test_entrar_a_mano_tambien_la_prepara(self):
-        from datetime import timedelta
-
-        from django.conf import settings
-        from django.utils import timezone
-
-        self.client.get(reverse("demo"))
-        u = User.objects.get(email="demo@example.com")
+    def test_reiniciar_y_salir(self):
+        u = self.empezar()
         u.partidas.all().delete()
-        User.objects.filter(pk=u.pk).update(last_login=timezone.now() - timedelta(hours=2))
-        self.client.logout()
-        r = self.client.post(reverse("entrar"), {"username": settings.DEMO_EMAIL, "password": settings.DEMO_PASSWORD})
-        self.assertRedirects(r, reverse("inicio"))
+        self.client.post(reverse("demo_reiniciar"))
         self.assertEqual(u.partidas.count(), 12)
-        # La sesión sigue siendo válida tras regenerar la demo
-        self.assertEqual(self.client.get(reverse("inicio")).status_code, 200)
+        self.assertRedirects(self.client.post(reverse("demo_salir")), reverse("entrar"))
+        self.assertEqual(User.objects.count(), 0)
 
-    def test_no_se_puede_recuperar_su_contrasena(self):
-        self.client.get(reverse("demo"))
-        self.client.logout()
-        self.client.post(reverse("recuperar"), {"email": "demo@example.com"})
-        self.assertEqual(len(mail.outbox), 0)
+    def test_quien_tiene_cuenta_no_la_pierde(self):
+        ana = User.objects.create_user("ana@example.com", "ana@example.com", "clave-segura-123")
+        self.client.force_login(ana)
+        r = self.client.get("/?demo=1")
+        self.assertEqual(r.status_code, 200)
+        self.assertNotContains(r, "Modo demo")
 
-    def test_aviso_de_demo_solo_para_la_demo(self):
-        self.client.get(reverse("demo"))
-        self.assertContains(self.client.get(reverse("inicio")), "Cuenta de demostración")
-        self.client.logout()
-        u = User.objects.create_user("ana@example.com", "ana@example.com", "clave-segura-123")
-        self.client.force_login(u)
-        self.assertNotContains(self.client.get(reverse("inicio")), "Cuenta de demostración")
+    def test_no_se_puede_registrar_con_el_dominio_de_la_demo(self):
+        r = self.client.post(reverse("registro"), {"nombre": "X", "email": "demo-x@demo.invalid", "password": "unaclave-larga-9"})
+        self.assertContains(r, "Usa un email real")
+        self.assertEqual(User.objects.count(), 0)

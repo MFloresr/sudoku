@@ -13,10 +13,11 @@
   {% block extra_head %}{% endblock %}
   <script defer src="{% static 'js/alpine.min.js' %}"></script>
 </head>
-<body class="min-h-dvh">
+<body class="min-h-dvh {% if request.demo_restante %}en-demo{% endif %}">
+  {% if request.demo_restante %}{% include "_barra_demo.html" %}{% endif %}
   {% with seccion=request.resolver_match.url_name %}
   {% if user.is_authenticated and not sin_navegacion %}
-  <header class="sticky top-0 z-30 hidden border-b border-linea bg-papel-claro/95 backdrop-blur md:block">
+  <header class="sticky top-[var(--demo-barra,0px)] z-30 hidden border-b border-linea bg-papel-claro/95 backdrop-blur md:block">
     <div class="mx-auto flex h-17 max-w-6xl items-center justify-between px-8">
       <a href="{% url 'inicio' %}" class="text-tinta">{% logo %}</a>
       <nav aria-label="Principal" class="flex items-center gap-1">
@@ -29,12 +30,8 @@
   </header>
   {% endif %}
 
-  {% if user.is_authenticated and user.username == "demo" %}
-  <p class="bg-anil-suave px-4 py-2 text-center text-[13px] font-semibold text-anil">Cuenta de demostración: las partidas son de ejemplo y se reinician solas.</p>
-  {% endif %}
-
   {% if messages %}
-  <div class="pointer-events-none fixed inset-x-0 top-4 z-50 flex flex-col items-center gap-2 px-4" aria-live="polite">
+  <div class="pointer-events-none fixed inset-x-0 top-[calc(1rem+var(--demo-barra,0px))] z-50 flex flex-col items-center gap-2 px-4" aria-live="polite">
     {% for m in messages %}
     <p x-data="{ v: true }" x-init="setTimeout(() => v = false, 5000)" x-show="v" x-transition
        class="pointer-events-auto rounded-full px-5 py-3 text-sm font-semibold shadow-lg {% if m.level_tag == 'error' %}bg-error text-error-content{% else %}bg-tinta text-papel{% endif %}">{{ m }}</p>

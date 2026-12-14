@@ -29,7 +29,7 @@
 
   <!-- Tablero -->
   <section aria-label="Tablero" class="relative flex w-full justify-center md:w-auto md:flex-1 md:justify-end">
-    <div class="tablero md:w-[min(38rem,calc(100dvh-9rem))]" :class="pausado && 'blur-md'" role="grid" aria-label="Sudoku de 9 por 9">
+    <div class="tablero md:w-[min(38rem,calc(100dvh-9rem-var(--demo-barra,0px)))]" :class="pausado && 'blur-md'" role="grid" aria-label="Sudoku de 9 por 9">
       <template x-for="(v, i) in tablero" :key="i">
         <button type="button" class="casilla" :class="clases(i)" @click="elegir(i)" :aria-label="etiqueta(i)" :aria-selected="i === sel" role="gridcell">
           <template x-if="notasDe(i)">

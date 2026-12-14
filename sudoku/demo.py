@@ -1,21 +1,26 @@
 """
-Cuenta de demostración pública.
+Demo de 15 minutos.
 
-Cualquiera puede entrar con ella (botón "Probar la demo" o /cuentas/demo/), así que sus
-partidas son ficticias y se regeneran solas: al entrar, si nadie la ha usado en la última
-hora, se borran sus partidas y se crean de nuevo en torno a la fecha de hoy.
+Cada visitante recibe su propio usuario temporal con partidas ficticias, así nadie ve las
+jugadas de otro y la solución sigue sin salir del servidor. El usuario se borra al salir o al
+acabarse el tiempo; los abandonados se borran cuando alguien empieza otra demo.
 """
 import random
+import uuid
 from datetime import timedelta
 
-from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.utils import timezone
 
 from .models import Partida, Sudoku
 
-REINICIAR_TRAS = timedelta(hours=1)
+DURACION = timedelta(minutes=15)
+# Dominio reservado: no puede existir y el registro lo rechaza
+DOMINIO = "@demo.invalid"
+PREFIJO = "demo-"
+MAXIMO = 200  # demos abiertas a la vez
+CLAVE_SESION = "demo_hasta"
 
 # (dificultad, número de partidas ganadas, rango de segundos)
 GANADAS = [
@@ -26,12 +31,28 @@ GANADAS = [
 
 
 def es_demo(user):
-    return bool(user and user.is_authenticated and user.email.lower() == settings.DEMO_EMAIL.lower())
+    return bool(
+        user and user.is_authenticated
+        and user.username.startswith(PREFIJO) and user.email.endswith(DOMINIO)
+    )
 
 
-def debe_reiniciarse(user):
-    """Nadie la ha usado en la última hora (last_login antes de hacer login)."""
-    return user.last_login is None or timezone.now() - user.last_login > REINICIAR_TRAS
+def _demos():
+    return get_user_model().objects.filter(username__startswith=PREFIJO, email__endswith=DOMINIO)
+
+
+def borrar_demo(user):
+    if es_demo(user):
+        user.delete()  # sus partidas caen en cascada
+
+
+def limpiar_demos():
+    """Borra las demos caducadas, las que pasan del máximo y la antigua cuenta demo compartida."""
+    _demos().filter(date_joined__lt=timezone.now() - DURACION).delete()
+    sobran = list(_demos().order_by("-date_joined").values_list("pk", flat=True)[MAXIMO - 1:])
+    if sobran:
+        get_user_model().objects.filter(pk__in=sobran).delete()
+    get_user_model().objects.filter(username="demo", email="demo@example.com").delete()
 
 
 def _rellenar(sudoku, fraccion, azar):
@@ -42,18 +63,20 @@ def _rellenar(sudoku, fraccion, azar):
 
 
 @transaction.atomic
-def preparar_demo():
-    """Crea la cuenta demo si no existe y regenera sus partidas. Devuelve el usuario."""
-    User = get_user_model()
-    user, _ = User.objects.get_or_create(
-        username="demo", defaults={"email": settings.DEMO_EMAIL, "first_name": "Demo"}
-    )
-    user.email = settings.DEMO_EMAIL
-    user.first_name = "Demo"
-    user.is_staff = user.is_superuser = False
-    user.set_password(settings.DEMO_PASSWORD)
+def crear_demo():
+    """Usuario temporal nuevo con sus partidas ficticias."""
+    limpiar_demos()
+    nombre = PREFIJO + uuid.uuid4().hex[:12]
+    user = get_user_model()(username=nombre, email=nombre + DOMINIO, first_name="Demo")
+    user.set_unusable_password()
     user.save()
+    crear_partidas(user)
+    return user
 
+
+@transaction.atomic
+def crear_partidas(user):
+    """Borra las partidas de una demo y las vuelve a generar."""
     Partida.objects.filter(usuario=user).delete()
 
     # Las mismas partidas durante todo el día, distintas de un día a otro
@@ -110,4 +133,3 @@ def preparar_demo():
         p.empezada = f
         p.actualizada = p.terminada or ahora
     Partida.objects.bulk_update(partidas, ["empezada", "actualizada"])
-    return user

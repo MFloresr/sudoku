@@ -1,0 +1,12 @@
+{% extends "cuentas/_marco.html" %}
+{% block title %}Demo · Sudoku{% endblock %}
+{% block titulo %}Prueba 15 minutos{% endblock %}
+{% block subtitulo %}Sin cuenta, con partidas de ejemplo. Al terminar se borran.{% endblock %}
+{% block cuerpo %}
+<form id="empezar-demo" method="post" action="{% url 'demo' %}" class="flex flex-col gap-3">
+  {% csrf_token %}
+  <button type="submit" class="btn h-13.5 rounded-2xl border-0 bg-tinta text-base font-extrabold text-white">Empezar la demo</button>
+  <a href="{% url 'entrar' %}" class="btn btn-ghost h-12 rounded-2xl text-[15px] font-bold">Entrar con mi cuenta</a>
+</form>
+{% if auto %}<script>document.getElementById("empezar-demo").requestSubmit();</script>{% endif %}
+{% endblock %}
