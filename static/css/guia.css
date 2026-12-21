@@ -1,0 +1,18 @@
+/* Globo de la guía paso a paso (Driver.js) con los colores del Sudoku: papel, tinta y añil */
+.driver-popover.guia-sudoku {
+  background: #fbf9f4; color: #1d2433; border: 1px solid #dcd6c8; border-radius: 18px;
+  padding: 16px 18px; max-width: min(340px, calc(100vw - 24px)); font-family: Manrope, ui-sans-serif, system-ui, sans-serif;
+}
+.driver-popover.guia-sudoku .driver-popover-title { font-family: "Young Serif", Georgia, serif; font-size: 1.15rem; font-weight: 400; }
+.driver-popover.guia-sudoku .driver-popover-description { color: #1d2433; opacity: .85; line-height: 1.5; }
+.driver-popover.guia-sudoku .driver-popover-arrow-side-top { border-top-color: #fbf9f4; }
+.driver-popover.guia-sudoku .driver-popover-arrow-side-bottom { border-bottom-color: #fbf9f4; }
+.driver-popover.guia-sudoku .driver-popover-arrow-side-left { border-left-color: #fbf9f4; }
+.driver-popover.guia-sudoku .driver-popover-arrow-side-right { border-right-color: #fbf9f4; }
+.driver-popover.guia-sudoku .driver-popover-progress-text { color: #5b6070; }
+.driver-popover.guia-sudoku .driver-popover-footer button {
+  min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid #dcd6c8; background: #fbf9f4; color: #1d2433;
+  text-shadow: none; font-weight: 700;
+}
+.driver-popover.guia-sudoku .driver-popover-footer .driver-popover-next-btn { background: #1d2433; color: #fff; border-color: #1d2433; }
+.driver-popover.guia-sudoku .driver-popover-close-btn { color: #1d2433; min-width: 44px; min-height: 44px; }
