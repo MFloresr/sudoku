@@ -65,14 +65,23 @@
     <button type="button" x-show="$store.ayuda.instalable" x-cloak @click="$store.ayuda.instalar()" data-ayuda="instalar" class="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-bold hover:bg-neutral">{% icono "descargar" 20 1.8 %}Instalar la app</button>
   </div>
 
-  {# Pasos para instalar en iPhone o iPad (allí no hay botón de instalación del navegador) #}
+  {# Pasos para instalar a mano (iPhone, Android o PC) cuando el navegador no ofrece el aviso #}
   <div x-show="$store.ayuda.ios" x-cloak x-transition.opacity class="fixed inset-0 z-50 grid place-items-center bg-tinta/60 p-4" @click.self="$store.ayuda.ios = false" role="dialog" aria-modal="true" aria-labelledby="t-ios">
     <div class="w-full max-w-sm rounded-[22px] bg-papel-claro p-6">
-      <h2 id="t-ios" class="font-display text-2xl">Instala el Sudoku en tu iPhone</h2>
-      <ol class="mt-3 list-decimal space-y-1.5 pl-5 text-[15px]">
+      <h2 id="t-ios" class="font-display text-2xl">Instala el Sudoku como app</h2>
+      <ol x-show="$store.ayuda.plataforma === 'ios'" class="mt-3 list-decimal space-y-1.5 pl-5 text-[15px]">
         <li>Abre esta página en <strong>Safari</strong>.</li>
         <li>Pulsa <strong>Compartir</strong> (el cuadrado con la flecha hacia arriba).</li>
         <li>Elige <strong>«Añadir a pantalla de inicio»</strong> y confirma.</li>
+      </ol>
+      <ol x-show="$store.ayuda.plataforma === 'android'" x-cloak class="mt-3 list-decimal space-y-1.5 pl-5 text-[15px]">
+        <li>Abre esta página en <strong>Chrome</strong> (no desde dentro de WhatsApp, Instagram u otra app).</li>
+        <li>Pulsa el menú <strong>⋮</strong> de arriba a la derecha.</li>
+        <li>Elige <strong>«Instalar aplicación»</strong> o <strong>«Añadir a la pantalla de inicio»</strong>.</li>
+      </ol>
+      <ol x-show="$store.ayuda.plataforma === 'otro'" x-cloak class="mt-3 list-decimal space-y-1.5 pl-5 text-[15px]">
+        <li>Usa <strong>Chrome</strong> o <strong>Edge</strong>.</li>
+        <li>Pulsa el icono de instalar que sale a la derecha de la barra de direcciones, o el menú <strong>⋮</strong> y <strong>«Instalar…»</strong>.</li>
       </ol>
       <p class="mt-3 text-sm text-tenue">Se abrirá como una app, a pantalla completa.</p>
       <button type="button" @click="$store.ayuda.ios = false" class="btn mt-4 h-12 w-full rounded-xl border-0 bg-tinta font-extrabold text-white">Entendido</button>
