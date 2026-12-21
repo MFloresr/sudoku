@@ -1,9 +1,9 @@
 {
   "name": "plataforma-juegos",
   "private": true,
-  "description": "Compila los estilos (Tailwind + daisyUI) y copia Alpine.js a static/",
+  "description": "Compila los estilos (Tailwind + daisyUI) y copia Alpine.js y Driver.js a static/",
   "scripts": {
-    "build": "tailwindcss -i estilos/app.css -o static/css/app.css --minify && node -e \"require('fs').mkdirSync('static/js',{recursive:true});require('fs').copyFileSync('node_modules/alpinejs/dist/cdn.min.js','static/js/alpine.min.js')\"",
+    "build": "tailwindcss -i estilos/app.css -o static/css/app.css --minify && node -e \"require('fs').mkdirSync('static/js',{recursive:true});require('fs').copyFileSync('node_modules/alpinejs/dist/cdn.min.js','static/js/alpine.min.js');require('fs').copyFileSync('node_modules/driver.js/dist/driver.js.iife.js','static/js/driver.js');require('fs').copyFileSync('node_modules/driver.js/dist/driver.css','static/css/driver.css')\"",
     "dev": "tailwindcss -i estilos/app.css -o static/css/app.css --watch"
   },
   "devDependencies": {
@@ -11,5 +11,8 @@
     "alpinejs": "^3.15.0",
     "daisyui": "^5.5.20",
     "tailwindcss": "^4.3.0"
+  },
+  "dependencies": {
+    "driver.js": "^1.14.0"
   }
 }

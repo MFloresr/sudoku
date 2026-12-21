@@ -6,6 +6,12 @@
   <meta name="theme-color" content="#F5F2EA">
   <title>{% block title %}Sudoku{% endblock %}</title>
   <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
+  <link rel="manifest" href="{% url 'manifest' %}">
+  <link rel="apple-touch-icon" href="{% static 'pwa/apple-touch-icon.png' %}">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Sudoku">
+  <script src="{% static 'js/ayuda.js' %}"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -13,7 +19,7 @@
   {% block extra_head %}{% endblock %}
   <script defer src="{% static 'js/alpine.min.js' %}"></script>
 </head>
-<body class="min-h-dvh {% if request.demo_restante %}en-demo{% endif %}">
+<body x-data @keydown.escape.window="$store.ayuda.menu = false" class="min-h-dvh {% if request.demo_restante %}en-demo{% endif %}" data-pagina="{{ request.resolver_match.url_name }}" data-estaticos="{% static '' %}">
   {% if request.demo_restante %}{% include "_barra_demo.html" %}{% endif %}
   {% with seccion=request.resolver_match.url_name %}
   {% if user.is_authenticated and not sin_navegacion %}
@@ -24,7 +30,8 @@
         <a href="{% url 'inicio' %}" class="rounded-xl px-4 py-2.5 font-semibold {% if seccion == 'inicio' %}bg-anil-suave text-anil{% else %}hover:bg-neutral{% endif %}" {% if seccion == 'inicio' %}aria-current="page"{% endif %}>Inicio</a>
         <a href="{% url 'lista' %}" class="rounded-xl px-4 py-2.5 font-semibold {% if seccion == 'lista' %}bg-anil-suave text-anil{% else %}hover:bg-neutral{% endif %}" {% if seccion == 'lista' %}aria-current="page"{% endif %}>Sudokus</a>
         <a href="{% url 'perfil' %}" class="rounded-xl px-4 py-2.5 font-semibold {% if seccion == 'perfil' %}bg-anil-suave text-anil{% else %}hover:bg-neutral{% endif %}" {% if seccion == 'perfil' %}aria-current="page"{% endif %}>Perfil</a>
-        <a href="{% url 'perfil' %}" class="ml-2 flex size-10 items-center justify-center rounded-full bg-tinta font-extrabold text-papel" aria-label="Tu perfil">{{ user.first_name|default:user.email|first|upper }}</a>
+        <button type="button" data-ayuda="boton" @click="$store.ayuda.alternar()" :aria-expanded="$store.ayuda.menu" aria-haspopup="true" class="ml-2 flex size-10 items-center justify-center rounded-full hover:bg-neutral" aria-label="Ayuda e instalación">{% icono "ayuda" 22 1.8 %}</button>
+        <a href="{% url 'perfil' %}" class="ml-1 flex size-10 items-center justify-center rounded-full bg-tinta font-extrabold text-papel" aria-label="Tu perfil">{{ user.first_name|default:user.email|first|upper }}</a>
       </nav>
     </div>
   </header>
@@ -44,11 +51,33 @@
   </div>
 
   {% if user.is_authenticated and not sin_navegacion %}
-  <nav aria-label="Principal" class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-linea bg-papel-claro px-2 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))] md:hidden">
+  <nav aria-label="Principal" class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-linea bg-papel-claro px-2 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))] md:hidden">
     <a href="{% url 'inicio' %}" class="flex h-13 flex-col items-center justify-center gap-1 text-xs {% if seccion == 'inicio' %}font-extrabold text-anil{% else %}font-semibold text-tenue{% endif %}" {% if seccion == 'inicio' %}aria-current="page"{% endif %}>{% icono "inicio" %}Inicio</a>
     <a href="{% url 'lista' %}" class="flex h-13 flex-col items-center justify-center gap-1 text-xs {% if seccion == 'lista' %}font-extrabold text-anil{% else %}font-semibold text-tenue{% endif %}" {% if seccion == 'lista' %}aria-current="page"{% endif %}>{% icono "cuadricula" %}Sudokus</a>
     <a href="{% url 'perfil' %}" class="flex h-13 flex-col items-center justify-center gap-1 text-xs {% if seccion == 'perfil' %}font-extrabold text-anil{% else %}font-semibold text-tenue{% endif %}" {% if seccion == 'perfil' %}aria-current="page"{% endif %}>{% icono "usuario" %}Perfil</a>
+    <button type="button" data-ayuda="boton" @click="$store.ayuda.alternar()" :aria-expanded="$store.ayuda.menu" aria-haspopup="true" class="flex h-13 flex-col items-center justify-center gap-1 text-xs font-semibold text-tenue">{% icono "ayuda" %}Ayuda</button>
   </nav>
+
+  {# Menú de ayuda: guía de la pantalla e instalación como app #}
+  <div x-show="$store.ayuda.menu" x-cloak x-transition.opacity @click.outside="if (!$event.target.closest('[data-ayuda=boton]')) $store.ayuda.menu = false"
+       class="fixed right-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 w-64 rounded-2xl border border-linea bg-white p-2 shadow-xl md:top-[calc(4.5rem+var(--demo-barra,0px))] md:right-8 md:bottom-auto">
+    <button type="button" @click="$store.ayuda.guia()" class="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-bold hover:bg-neutral">{% icono "ayuda" 20 1.8 %}Guía de esta pantalla</button>
+    <button type="button" x-show="$store.ayuda.instalable" x-cloak @click="$store.ayuda.instalar()" data-ayuda="instalar" class="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-bold hover:bg-neutral">{% icono "descargar" 20 1.8 %}Instalar la app</button>
+  </div>
+
+  {# Pasos para instalar en iPhone o iPad (allí no hay botón de instalación del navegador) #}
+  <div x-show="$store.ayuda.ios" x-cloak x-transition.opacity class="fixed inset-0 z-50 grid place-items-center bg-tinta/60 p-4" @click.self="$store.ayuda.ios = false" role="dialog" aria-modal="true" aria-labelledby="t-ios">
+    <div class="w-full max-w-sm rounded-[22px] bg-papel-claro p-6">
+      <h2 id="t-ios" class="font-display text-2xl">Instala el Sudoku en tu iPhone</h2>
+      <ol class="mt-3 list-decimal space-y-1.5 pl-5 text-[15px]">
+        <li>Abre esta página en <strong>Safari</strong>.</li>
+        <li>Pulsa <strong>Compartir</strong> (el cuadrado con la flecha hacia arriba).</li>
+        <li>Elige <strong>«Añadir a pantalla de inicio»</strong> y confirma.</li>
+      </ol>
+      <p class="mt-3 text-sm text-tenue">Se abrirá como una app, a pantalla completa.</p>
+      <button type="button" @click="$store.ayuda.ios = false" class="btn mt-4 h-12 w-full rounded-xl border-0 bg-tinta font-extrabold text-white">Entendido</button>
+    </div>
+  </div>
   {% endif %}
   {% endwith %}
   {% block extra_js %}{% endblock %}

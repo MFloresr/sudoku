@@ -179,3 +179,23 @@ class AdminFormTests(TestCase):
     def test_rechaza_varias_soluciones(self):
         form = SudokuAdminForm(data={"puzzle": "0" * 81, "dificultad": "facil", "origen": "manual"})
         self.assertFalse(form.is_valid())
+
+
+class InstalacionComoAppTests(TestCase):
+    """El manifiesto y el service worker tienen que ser públicos y colgar de la raíz del sitio."""
+
+    def test_manifiesto_publico_y_con_iconos(self):
+        r = self.client.get("/manifest.webmanifest")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r["Content-Type"], "application/manifest+json")
+        datos = r.json()
+        self.assertEqual(datos["display"], "standalone")
+        self.assertEqual(datos["scope"], "/")
+        self.assertTrue(any(i["purpose"] == "maskable" for i in datos["icons"]))
+
+    def test_service_worker_en_la_raiz_y_sin_guardar_paginas(self):
+        r = self.client.get("/sw.js")
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("javascript", r["Content-Type"])
+        # Las páginas y las partidas son de cada persona: el service worker no las guarda
+        self.assertIn("páginas y API: siempre en vivo", r.content.decode())
