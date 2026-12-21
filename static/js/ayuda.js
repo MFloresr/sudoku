@@ -10,7 +10,9 @@
   var esIos = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
   function avisar() { window.dispatchEvent(new CustomEvent('ayuda-cambio')); }
-  function puedeInstalar() { return !instalada && (evento !== null || esIos); }
+  var plataforma = esIos ? 'ios' : (/android/i.test(navigator.userAgent) ? 'android' : 'otro');
+  // El botón está siempre a la vista, salvo que la app ya esté instalada
+  function puedeInstalar() { return !instalada; }
 
   addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); evento = e; avisar(); });
   addEventListener('appinstalled', function () { instalada = true; evento = null; avisar(); });
@@ -25,7 +27,7 @@
       var e = evento; evento = null; avisar();
       e.prompt(); return e.userChoice;
     }
-    if (esIos) window.dispatchEvent(new CustomEvent('ayuda-ios'));
+    window.dispatchEvent(new CustomEvent('ayuda-ios'));
     return Promise.resolve();
   }
 
@@ -103,10 +105,10 @@
   // Estado compartido con los botones de la cabecera, la barra inferior y el menú (Alpine)
   document.addEventListener('alpine:init', function () {
     window.Alpine.store('ayuda', {
-      menu: false, ios: false, instalable: puedeInstalar(),
+      menu: false, ios: false, plataforma: plataforma, instalable: puedeInstalar(),
       alternar: function () { this.menu = !this.menu; },
       guia: function () { this.menu = false; return guia(); },
-      instalar: function () { this.menu = false; if (!evento && esIos) { this.ios = true; return; } return instalar(); }
+      instalar: function () { this.menu = false; if (!evento) { this.ios = true; return; } return instalar(); }
     });
   });
   addEventListener('ayuda-cambio', function () { var a = window.Alpine && window.Alpine.store('ayuda'); if (a) a.instalable = puedeInstalar(); });
